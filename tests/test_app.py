@@ -43,3 +43,11 @@ def test_javascript_links_are_dropped(client, fake_models):
     answer = client.post("/ask", json={"question": "hi"}).get_json()["answer"]
     assert "javascript:" not in answer
     assert '<a href="https://example.com">docs</a>' in answer
+
+
+def test_malformed_bodies_get_400(client, fake_models):
+    assert client.post("/ask", data="not json").status_code == 400
+    assert client.post("/ask", json=None).status_code == 400
+    assert client.post("/ask", json=["hi"]).status_code == 400
+    assert client.post("/ask", json={"question": 5}).status_code == 400
+    assert fake_models.calls == []

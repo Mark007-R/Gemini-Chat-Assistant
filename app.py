@@ -90,8 +90,9 @@ def index():
 @limiter.limit("5 per 10 seconds")  # Prevent flooding
 def ask():
     try:
-        data = request.get_json()
-        user_input = data.get("question", "").strip()
+        data = request.get_json(silent=True)
+        question = data.get("question") if isinstance(data, dict) else None
+        user_input = question.strip() if isinstance(question, str) else ""
 
         if not user_input:
             return jsonify({"error": "⚠️ Question cannot be empty"}), 400
