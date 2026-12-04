@@ -26,6 +26,7 @@ Gemini-Chat-Assistant/
 │   └── index.html        # Frontend HTML
 │── static/
 │   └── style.css         # CSS styling
+│── tests/                # Offline tests (the Gemini client is mocked)
 │── requirements.txt      # Python dependencies
 │── .env.example          # Template for the API key
 │── .env                  # Your API key (ignored by Git)
@@ -59,6 +60,15 @@ The app will run at:
 
 ```text
 http://127.0.0.1:5000
+```
+
+## 🧪 Tests
+
+The tests replace the Gemini client with a fake, so they need no API key and make no network calls:
+
+```bash
+pip install pytest
+python -m pytest
 ```
 
 ## 🔌 API
