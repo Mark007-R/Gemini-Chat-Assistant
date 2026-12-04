@@ -2,6 +2,7 @@ import os
 import logging
 from flask import Flask, render_template, request, jsonify, session
 from google import genai
+from google.genai import types
 from dotenv import load_dotenv
 from markdown import markdown
 from markdown.extensions import Extension
@@ -23,7 +24,12 @@ if not GEMINI_API_KEY:
 # ------------------------------
 # Uses the google-genai SDK. The older google-generativeai package is
 # deprecated, and the gemini-1.5 models are no longer served.
-client = genai.Client(api_key=GEMINI_API_KEY)
+# Without a timeout the SDK waits forever, which would hang the request
+REQUEST_TIMEOUT_MS = 60_000
+client = genai.Client(
+    api_key=GEMINI_API_KEY,
+    http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+)
 MODEL_NAME = "gemini-3.8-flash"
 
 # ------------------------------

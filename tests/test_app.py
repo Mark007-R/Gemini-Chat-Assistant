@@ -59,3 +59,9 @@ def test_failed_question_is_not_kept_in_history(client, fake_models):
     fake_models.error = None
     client.post("/ask", json={"question": "second"})
     assert fake_models.calls[-1] == "User: second"
+
+
+def test_gemini_client_has_a_timeout():
+    import app as app_module
+
+    assert app_module.client._api_client._http_options.timeout == app_module.REQUEST_TIMEOUT_MS
