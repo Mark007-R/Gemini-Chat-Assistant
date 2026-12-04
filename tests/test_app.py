@@ -51,3 +51,11 @@ def test_malformed_bodies_get_400(client, fake_models):
     assert client.post("/ask", json=["hi"]).status_code == 400
     assert client.post("/ask", json={"question": 5}).status_code == 400
     assert fake_models.calls == []
+
+
+def test_failed_question_is_not_kept_in_history(client, fake_models):
+    fake_models.error = RuntimeError("quota exceeded")
+    assert client.post("/ask", json={"question": "lost"}).status_code == 500
+    fake_models.error = None
+    client.post("/ask", json={"question": "second"})
+    assert fake_models.calls[-1] == "User: second"

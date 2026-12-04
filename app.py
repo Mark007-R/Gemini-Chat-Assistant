@@ -99,13 +99,14 @@ def ask():
 
         logging.info(f"User asked: {user_input}")
 
-        # Append user message to history
-        session.setdefault("chat_history", []).append({"role": "user", "text": user_input})
+        # Build the history locally; it is saved to the session only after a reply,
+        # so a failed call does not leave an unanswered question behind
+        history = session.get("chat_history", []) + [{"role": "user", "text": user_input}]
 
         # Send prompt with conversation history
         chat_input = "\n".join(
             f"{msg['role'].capitalize()}: {msg['text']}"
-            for msg in session["chat_history"]
+            for msg in history
         )
 
         # Call Gemini API
@@ -116,9 +117,9 @@ def ask():
         if not answer_text:
             raise ValueError("⚠️ Empty response from Gemini API")
 
-        # Append bot reply to history
-        session["chat_history"].append({"role": "assistant", "text": answer_text})
-        session.modified = True  # Save session changes
+        # Append bot reply to history and save it
+        history.append({"role": "assistant", "text": answer_text})
+        session["chat_history"] = history
 
         # Convert markdown to HTML for better formatting
         answer_html = markdown(answer_text, extensions=[_SafeMarkdown()])
