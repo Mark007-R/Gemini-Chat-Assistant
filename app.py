@@ -4,6 +4,8 @@ from flask import Flask, render_template, request, jsonify, session
 from google import genai
 from dotenv import load_dotenv
 from markdown import markdown
+from markdown.extensions import Extension
+from markdown.treeprocessors import Treeprocessor
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
@@ -23,6 +25,31 @@ if not GEMINI_API_KEY:
 # deprecated, and the gemini-1.5 models are no longer served.
 client = genai.Client(api_key=GEMINI_API_KEY)
 MODEL_NAME = "gemini-3.8-flash"
+
+# ------------------------------
+# Safe Markdown rendering
+# ------------------------------
+# The answer HTML is put into the page as-is, so the model's reply must not be
+# able to add its own tags or javascript: links.
+SAFE_URL_PREFIXES = ("http://", "https://", "mailto:", "#")
+
+
+class _DropUnsafeLinks(Treeprocessor):
+    def run(self, root):
+        for element in root.iter():
+            for attr in ("href", "src"):
+                value = element.get(attr)
+                if value is not None and not value.strip().lower().startswith(SAFE_URL_PREFIXES):
+                    del element.attrib[attr]
+
+
+class _SafeMarkdown(Extension):
+    def extendMarkdown(self, md):
+        # Raw HTML in the reply is shown as text instead of being passed through
+        md.preprocessors.deregister("html_block")
+        md.inlinePatterns.deregister("html")
+        md.treeprocessors.register(_DropUnsafeLinks(md), "drop_unsafe_links", 0)
+
 
 # ------------------------------
 # Flask App Setup
@@ -93,7 +120,7 @@ def ask():
         session.modified = True  # Save session changes
 
         # Convert markdown to HTML for better formatting
-        answer_html = markdown(answer_text)
+        answer_html = markdown(answer_text, extensions=[_SafeMarkdown()])
 
         return jsonify({"answer": answer_html})
 

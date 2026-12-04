@@ -28,3 +28,18 @@ def test_clear_resets_history(client, fake_models):
     assert client.post("/clear").status_code == 200
     client.post("/ask", json={"question": "second"})
     assert fake_models.calls[-1] == "User: second"
+
+
+def test_raw_html_in_answer_is_escaped(client, fake_models):
+    fake_models.reply = '<img src=x onerror="alert(1)">\n\n<script>alert(1)</script>'
+    answer = client.post("/ask", json={"question": "hi"}).get_json()["answer"]
+    assert "<img" not in answer
+    assert "<script" not in answer
+    assert "&lt;script&gt;" in answer
+
+
+def test_javascript_links_are_dropped(client, fake_models):
+    fake_models.reply = "[click](javascript:alert(1)) [docs](https://example.com)"
+    answer = client.post("/ask", json={"question": "hi"}).get_json()["answer"]
+    assert "javascript:" not in answer
+    assert '<a href="https://example.com">docs</a>' in answer
